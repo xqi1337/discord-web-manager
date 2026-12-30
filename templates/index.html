@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Discord Manager - Home{% endblock %}
+
+{% macro area(id, curve) %}
+<div class="area" aria-hidden="true">
+    <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+        <defs>
+            <linearGradient id="{{ id }}-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#B78CFF" stop-opacity=".95"/>
+                <stop offset=".55" stop-color="#7650C4" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#38276A" stop-opacity=".08"/>
+            </linearGradient>
+            <clipPath id="{{ id }}-clip" clipPathUnits="objectBoundingBox">
+                <path transform="scale(0.00166667 0.005)" d="{{ curve.area }}"/>
+            </clipPath>
+        </defs>
+        <path d="{{ curve.area }}" fill="url(#{{ id }}-fill)"/>
+        <path class="area-glow" d="{{ curve.line }}"/>
+        <path class="area-line" d="{{ curve.line }}"/>
+    </svg>
+    <div class="area-dots" style="clip-path: url(#{{ id }}-clip)"></div>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="home">
+<header class="surface home-hero">
+    <div class="home-hero-text">
+        <h1>Discord<br>Accounts</h1>
+        {% if profiles %}
+            <p>{{ profiles|length }} profile{{ 's' if profiles|length != 1 }}, {{ d.guild_count }} server{{ 's' if d.guild_count != 1 }}. The dial shows what is planned for the next 24 hours.</p>
+            <div class="home-next">
+                <a href="{{ d.next_bump.url if d.next_bump else url_for('autobumper_profiles') }}">
+                    <span class="home-next-icon"><i class="bi bi-broadcast-pin" aria-hidden="true"></i></span>
+                    <span class="home-next-text">
+                        <strong>Next bump</strong>
+                        <span {% if d.next_bump %}data-opsec{% endif %}>{{ d.next_bump.name if d.next_bump else 'No channel set up' }}</span>
+                    </span>
+                    {% if d.next_bump %}<span class="home-next-time"><span class="mark-bump"></span>{{ d.next_bump.label }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('account_backup_settings') }}">
+                    <span class="home-next-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                    <span class="home-next-text">
+                        <strong>Next backup</strong>
+                        <span {% if d.next_backup %}data-opsec{% endif %}>{{ d.next_backup.name if d.next_backup else 'No active schedule' }}</span>
+                    </span>
+                    {% if d.next_backup %}<span class="home-next-time"><span class="mark-backup"></span>{{ d.next_backup.label }}</span>{% endif %}
+                </a>
+            </div>
+        {% else %}
+            <p>No local profiles. Add a profile to load its servers and choose the channels to analyze or clean up.</p>
+        {% endif %}
+        <a href="{{ url_for('add_profile') }}" class="btn btn-primary home-add">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Add{% if not profiles %} a profile{% endif %}</span>
+        </a>
+    </div>
+    {% if profiles %}
+        <div class="home-hero-dial">{% include "partials/dial.html" %}</div>
+    {% endif %}
+</header>
+
+{% if profiles %}
+<section class="home-kpis" aria-label="Key figures">
+    {% for kpi in d.kpis %}
+        <article class="surface home-kpi">
+            <h2><span class="home-orb"><i class="bi bi-{{ kpi.icon }}" aria-hidden="true"></i></span>{{ kpi.label }}</h2>
+            <p><strong>{{ kpi.value }}</strong> <span>{{ kpi.note }}</span></p>
+            {{ area('kpi' ~ loop.index, kpi.curve) }}
+        </article>
+    {% endfor %}
+</section>
+
+<div class="home-row home-row-activity">
+    <section class="surface home-panel">
+        <div class="home-panel-head">
+            <h2>Messages found</h2>
+            <div class="dropdown">
+                <button class="btn btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    {{ d.chart.period }} days
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% for period in [7, 30] %}
+                        <li><a class="dropdown-item {% if d.chart.period == period %}active{% endif %}" href="{{ url_for('index', days=period) }}">{{ period }} days</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        <div class="chart {% if d.chart.period > 7 %}is-dense{% endif %}">
+            <div class="chart-plot">
+                {% for line in d.chart.axis %}
+                    <span class="chart-grid" style="bottom: {{ line.position }}%"><span>{{ line.label }}</span></span>
+                {% endfor %}
+                {% if d.chart.total %}{{ area('messages', d.chart.curve) }}{% else %}<div class="area"><svg viewBox="0 0 600 200" aria-hidden="true"></svg></div>{% endif %}
+                {% if d.chart.total %}
+                    {% for day in d.chart.days %}
+                        <div class="chart-day {% if day.peak %}is-peak{% endif %} {% if day.x < 8 %}is-first{% elif day.x > 92 %}is-last{% endif %}" tabindex="0" role="img" aria-label="{{ day.name }}: {{ day.value }} message(s)" style="--x: {{ day.x }}%; --y: {{ day.y }}%">
+                            <span class="chart-stem"></span>
+                            <span class="chart-point"></span>
+                            <span class="chart-tip"><strong>{{ day.value }}</strong>{{ day.name }}</span>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="chart-empty">No messages found in this period. <a href="{{ url_for('message_scraper_tool') }}">Open Message Scraper</a></p>
+                {% endif %}
+            </div>
+            <div class="chart-labels" aria-hidden="true">
+                {% for day in d.chart.days if day.tick %}<span style="left: {{ day.x }}%">{{ day.tick }}</span>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="surface home-panel">
+        <div class="home-panel-head">
+            <h2>Recent runs</h2>
+            <a class="btn btn-light" href="{{ url_for('service_logs') }}">View all</a>
+        </div>
+        {% if d.runs %}
+            <div class="home-runs">
+                {% for run in d.runs %}
+                    <a href="{{ run.url }}">
+                        <span class="home-tile-icon"><i class="bi bi-{{ run.icon }}" aria-hidden="true"></i></span>
+                        <span class="home-run-text"><strong>{{ run.title }}</strong><span>{{ run.detail }}</span></span>
+                        <span class="run-status is-{{ run.status }}">{{ run.status_label }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="home-none">No runs yet. Backups, scans and deletions will appear here.</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="home-profiles" aria-label="Profiles">
+    {% for profile in profiles %}
+        <article class="surface home-profile">
+            <div class="home-profile-top">
+                {% if profile['avatar_url'] %}
+                    <img src="{{ profile['avatar_url'] }}" alt="" class="profile-avatar" data-opsec>
+                {% else %}
+                    <div class="profile-avatar avatar-fallback" data-opsec>{{ (profile['username'] or profile['name'] or '?')[0].upper() }}</div>
+                {% endif %}
+                <div class="profile-title">
+                    <h2 data-opsec>{{ profile['name'] }}</h2>
+                    <p data-opsec>{{ discord_display_name(profile) }}</p>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-icon btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profile actions">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('account_backup', profile_id=profile['id']) }}">
+                                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                                Account backup
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{{ url_for('delete_profile', profile_id=profile['id']) }}" data-confirm="Delete this local profile?">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                    Delete
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <dl>
+                <div><dt>User ID</dt><dd data-opsec>{{ profile['user_id'] or 'Unknown' }}</dd></div>
+                <div><dt>Added</dt><dd>{{ format_local_timestamp(profile['created_at'])[:16] }}</dd></div>
+            </dl>
+            <div class="home-tiles">
+                <a href="{{ url_for('servers', profile_id=profile['id']) }}"><i class="bi bi-hdd-network" aria-hidden="true"></i>Servers</a>
+                <a href="{{ url_for('direct_messages', profile_id=profile['id']) }}"><i class="bi bi-chat-dots" aria-hidden="true"></i>DMs</a>
+                <a href="{{ url_for('autobumper', profile_id=profile['id']) }}"><i class="bi bi-broadcast-pin" aria-hidden="true"></i>Bump</a>
+            </div>
+        </article>
+    {% endfor %}
+</section>
+
+<div class="home-row home-row-auto">
+    <section class="surface home-panel">
+        <div class="home-panel-head">
+            <h2>Auto Bump</h2>
+            <a class="btn btn-light" href="{{ url_for('autobumper_profiles') }}">Manage</a>
+        </div>
+        {% if d.bump_rows %}
+            <div class="home-bump">
+                <div class="gauge" role="img" aria-label="{{ d.bump_rate ~ '% of bumps succeeded' if d.bump_rate is not none else 'No bumps yet' }}">
+                    <svg viewBox="0 0 420 420" aria-hidden="true">
+                        {% set lit = ((d.bump_rate or 0) * 48 / 100)|round|int %}
+                        {% for index in range(48) %}
+                            <path d="M210 52L210 10" transform="rotate({{ (225 + index * 270 / 47)|round(1) }} 210 210)" {% if index < lit %}class="is-lit"{% endif %}/>
+                        {% endfor %}
+                        <circle cx="210" cy="210" r="132"/>
+                    </svg>
+                    <div>
+                        <strong>{{ d.bump_rate ~ '%' if d.bump_rate is not none else '0' }}</strong>
+                        <span>{{ 'succeeded' if d.bump_rate is not none else 'bump' }}</span>
+                    </div>
+                </div>
+                <ul>
+                    {% for row in d.bump_rows %}
+                        <li><span data-opsec>{{ row.name }}</span><span>{{ row.rate ~ '%' if row.rate is not none else 'Pending' }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% else %}
+            <p class="home-none">No channel set up. Choose an account to schedule its first bump.</p>
+        {% endif %}
+    </section>
+
+    <section class="surface home-panel">
+        <div class="home-panel-head">
+            <h2>Automatic backups</h2>
+            <a class="btn btn-light" href="{{ url_for('account_backup_settings') }}">Settings</a>
+        </div>
+        <div class="home-backup">
+            <div>
+                {% if d.backup_enabled %}
+                    <span class="home-state is-on"><i class="bi bi-check-circle" aria-hidden="true"></i>Active</span>
+                {% else %}
+                    <span class="home-state"><i class="bi bi-pause-circle" aria-hidden="true"></i>Inactive</span>
+                {% endif %}
+                <p>Next backup<strong>{{ d.next_backup.when if d.next_backup else 'Not scheduled' }}</strong></p>
+            </div>
+            {% include "partials/cube.html" %}
+        </div>
+    </section>
+</div>
+{% endif %}
+</div>
+{% endblock %}

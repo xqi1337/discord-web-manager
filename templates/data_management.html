@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}Discord Manager - Data management{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div>
+        <p class="eyebrow">Monitoring</p>
+        <h1>Data management</h1>
+    </div>
+    <a href="{{ url_for('data_management') }}" class="btn btn-primary">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span>Refresh</span>
+    </a>
+</header>
+
+<section class="metric-grid">
+    <article class="card metric-card">
+        <span>Scraped messages</span>
+        <strong>{{ snapshot['stats']['scraper_results'] }}</strong>
+        <small>{{ format_bytes(snapshot['stats']['scraper_payload_bytes']) }} stored</small>
+    </article>
+    <article class="card metric-card">
+        <span>Mutual Guild</span>
+        <strong>{{ snapshot['stats']['mutual_results'] }}</strong>
+        <small>{{ snapshot['stats']['mutual_runs'] }} run(s)</small>
+    </article>
+    <article class="card metric-card">
+        <span>Discord cache</span>
+        <strong>{{ snapshot['stats']['guilds'] + snapshot['stats']['channels'] + snapshot['stats']['direct_messages'] }}</strong>
+        <small>servers, channels, DMs</small>
+    </article>
+    <article class="card metric-card">
+        <span>Exports</span>
+        <strong>{{ snapshot['exports']['files'] }}</strong>
+        <small>{{ format_bytes(snapshot['exports']['bytes']) }}</small>
+    </article>
+</section>
+
+<section class="data-info-grid">
+    <article class="card">
+        <div class="card-body">
+            <h2 class="section-title">What is stored locally</h2>
+            <div class="data-storage-list">
+                <div>
+                    <i class="bi bi-search"></i>
+                    <span>Message Scraper</span>
+                    <strong>{{ snapshot['stats']['scraper_runs'] }} run(s), {{ snapshot['stats']['scraper_results'] }} message(s)</strong>
+                </div>
+                <div>
+                    <i class="bi bi-diagram-3"></i>
+                    <span>Mutual Guild</span>
+                    <strong>{{ snapshot['stats']['mutual_runs'] }} run(s), {{ snapshot['stats']['mutual_results'] }} server(s)</strong>
+                </div>
+                <div>
+                    <i class="bi bi-hdd-network"></i>
+                    <span>Scan cache</span>
+                    <strong>{{ snapshot['stats']['guilds'] }} server(s), {{ snapshot['stats']['channels'] }} channel(s), {{ snapshot['stats']['direct_messages'] }} DM</strong>
+                </div>
+                <div>
+                    <i class="bi bi-file-zip"></i>
+                    <span>Local exports</span>
+                    <strong>{{ snapshot['exports']['files'] }} file(s), {{ format_bytes(snapshot['exports']['bytes']) }}</strong>
+                </div>
+                <div>
+                    <i class="bi bi-shield-check"></i>
+                    <span>Account backups</span>
+                    <strong>{{ snapshot['stats']['account_backup_runs'] }} run(s), {{ snapshot['stats']['account_backup_friends'] }} friend(s), {{ snapshot['stats']['account_backup_guilds'] }} server(s), {{ snapshot['stats']['account_backup_schedule_events'] }} log(s)</strong>
+                </div>
+                <div>
+                    <i class="bi bi-command"></i>
+                    <span>Selfbot suite</span>
+                    <strong>{{ snapshot['stats']['selfbot_tool_runs'] }} run(s), {{ snapshot['stats']['selfbot_spy_rules'] }} rule(s), {{ snapshot['stats']['selfbot_spy_events'] }} event(s), {{ snapshot['stats']['server_backups'] }} server backup(s)</strong>
+                </div>
+            </div>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="card-body">
+            <h2 class="section-title">Quick cleanup</h2>
+            <p class="section-subtitle">These actions only remove the app's local data. They delete nothing on Discord.</p>
+            <div class="data-actions-grid">
+                <form method="post" data-confirm="Purge all local Message Scraper data?">
+                    <input type="hidden" name="action" value="purge_scraper">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash3"></i>
+                        <span>Purge scraper</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge Mutual Guild and the linked scrapes?">
+                    <input type="hidden" name="action" value="purge_mutual">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash3"></i>
+                        <span>Purge mutual</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the server/channel/DM cache?">
+                    <input type="hidden" name="action" value="purge_cache">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-database-x"></i>
+                        <span>Purge cache</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Delete all local exports?">
+                    <input type="hidden" name="action" value="purge_exports">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-file-earmark-x"></i>
+                        <span>Purge exports</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the auto-bump logs?">
+                    <input type="hidden" name="action" value="purge_service_logs">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-activity"></i>
+                        <span>Purge service logs</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the deletion/export history?">
+                    <input type="hidden" name="action" value="purge_deletion_logs">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Purge tasks</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the local account backups?">
+                    <input type="hidden" name="action" value="purge_account_backup">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-shield-x"></i>
+                        <span>Purge backups</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the local Selfbot suite runs, spy data and settings?">
+                    <input type="hidden" name="action" value="purge_selfbot">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-command"></i>
+                        <span>Purge selfbot</span>
+                    </button>
+                </form>
+                <form method="post" data-confirm="Purge the local server backups?">
+                    <input type="hidden" name="action" value="purge_server_backups">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-hdd-network"></i>
+                        <span>Purge server backups</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </article>
+</section>
+
+<section class="table-card card">
+    <div class="card-header bg-transparent">
+        <h2 class="section-title">Message Scraper runs</h2>
+        <p class="section-subtitle">Collected messages stay in <code>message_scraper_results</code> until you delete the run or purge the scraper.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Run</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Stored</th>
+                    <th>Progress</th>
+                    <th>Phase</th>
+                    <th>Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in snapshot['scraper_runs'] %}
+                    <tr>
+                        <td><code data-opsec>{{ run['id'] }}</code></td>
+                        <td data-opsec>{{ run['target_user_id'] }}</td>
+                        <td><span class="badge {{ message_scraper_status_badge_class(run['status']) }}">{{ message_scraper_status_label(run['status']) }}</span></td>
+                        <td>{{ run['stored_messages'] or 0 }} message(s), {{ run['total_pages'] or 0 }} page(s)</td>
+                        <td>{{ run['completed_guilds'] or 0 }}/{{ run['total_guilds'] or 0 }} server(s)</td>
+                        <td>
+                            <strong>{{ run['current_phase'] or '-' }}</strong>
+                            {% if run['current_detail'] %}
+                                <small class="d-block text-muted">{{ run['current_detail'] }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ format_local_timestamp(run['created_at']) }}</td>
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('message_scraper_tool', mutual_run_id=run['mutual_run_id'] or '', run_id=run['id']) }}">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <form method="post" data-confirm="Delete this local Message Scraper run?">
+                                    <input type="hidden" name="action" value="delete_scraper_run">
+                                    <input type="hidden" name="run_id" value="{{ run['id'] }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">No Message Scraper runs stored.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="table-card card">
+    <div class="card-header bg-transparent">
+        <h2 class="section-title">Mutual Guild runs</h2>
+        <p class="section-subtitle">These results contain the mutual servers, the profiles that see them and the extra details collected.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Run</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Servers</th>
+                    <th>Accounts</th>
+                    <th>Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in snapshot['mutual_runs'] %}
+                    <tr>
+                        <td><code data-opsec>{{ run['id'] }}</code></td>
+                        <td data-opsec>{{ run['target_user_id'] }}</td>
+                        <td><span class="badge {{ mutual_guild_status_badge_class(run['status']) }}">{{ mutual_guild_status_label(run['status']) }}</span></td>
+                        <td>{{ run['stored_guilds'] or 0 }}/{{ run['mutual_count'] or 0 }}</td>
+                        <td>{{ run['completed_profiles'] or 0 }}/{{ run['profile_count'] or 0 }}</td>
+                        <td>{{ format_local_timestamp(run['created_at']) }}</td>
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('mutual_guild_tool', run_id=run['id']) }}">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <form method="post" data-confirm="Delete this local Mutual Guild scan and its linked scrapes?">
+                                    <input type="hidden" name="action" value="delete_mutual_run">
+                                    <input type="hidden" name="run_id" value="{{ run['id'] }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No Mutual Guild runs stored.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="table-card card">
+    <div class="card-header bg-transparent">
+        <h2 class="section-title">Selfbot suite runs</h2>
+        <p class="section-subtitle">Local history of dmall, delallfriends, bcreate and bload.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Run</th>
+                    <th>Tool</th>
+                    <th>Profile</th>
+                    <th>Status</th>
+                    <th>Progress</th>
+                    <th>Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in snapshot['selfbot_runs'] %}
+                    <tr>
+                        <td><code data-opsec>{{ run['id'] }}</code></td>
+                        <td>{{ selfbot_tool_label(run['tool']) }}</td>
+                        <td data-opsec>{{ run['profile_name'] or run['profile_username'] or run['profile_id'] }}</td>
+                        <td><span class="badge {{ selfbot_tool_status_badge_class(run['status']) }}">{{ selfbot_tool_status_label(run['status']) }}</span></td>
+                        <td>{{ run['processed_count'] or 0 }}/{{ run['total_count'] or 0 }} processed, {{ run['success_count'] or 0 }} succeeded</td>
+                        <td>{{ format_local_timestamp(run['created_at']) }}</td>
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('selfbot_suite', tab='runs', run_id=run['id']) }}">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <form method="post" data-confirm="Delete this local Selfbot suite run?">
+                                    <input type="hidden" name="action" value="delete_selfbot_run">
+                                    <input type="hidden" name="run_id" value="{{ run['id'] }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No Selfbot suite runs stored.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="table-card card">
+    <div class="card-header bg-transparent">
+        <h2 class="section-title">Server backups</h2>
+        <p class="section-subtitle">Backups created by bcreate and usable by bload.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Backup</th>
+                    <th>Source server</th>
+                    <th>Profile</th>
+                    <th>Structure</th>
+                    <th>Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for backup in snapshot['server_backups'] %}
+                    <tr>
+                        <td data-opsec>{{ backup['name'] }}</td>
+                        <td data-opsec>{{ backup['guild_name'] or backup['guild_id'] }}</td>
+                        <td data-opsec>{{ backup['profile_name'] or backup['profile_id'] }}</td>
+                        <td>{{ backup['channel_count'] }} channel(s), {{ backup['role_count'] }} role(s)</td>
+                        <td>{{ format_local_timestamp(backup['created_at']) }}</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('export_server_backup_json', backup_id=backup['id']) }}">
+                                <i class="bi bi-filetype-json"></i>
+                                <span>JSON</span>
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No server backups stored.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="table-card card">
+    <div class="card-header bg-transparent">
+        <h2 class="section-title">Deletion/export history</h2>
+        <p class="section-subtitle">Local task history with its counters and export files.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Profile</th>
+                    <th>Context</th>
+                    <th>Status</th>
+                    <th>Messages</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in snapshot['deletion_runs'] %}
+                    <tr>
+                        <td><code data-opsec>{{ task['id'] }}</code></td>
+                        <td data-opsec>{{ task['profile_name'] or task['profile_id'] or '-' }}</td>
+                        <td data-opsec>{{ task['guild_name'] or 'Direct messages' }}</td>
+                        <td><span class="badge {{ status_badge_class(task['status']) }}">{{ status_label(task['status']) }}</span></td>
+                        <td>{{ task['deleted_messages'] or 0 }}/{{ task['total_messages'] or 0 }} deleted</td>
+                        <td>{{ format_local_timestamp(task['created_at']) }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No local tasks.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

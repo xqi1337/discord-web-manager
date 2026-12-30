@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Discord Manager - Add a profile{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div>
+        <p class="eyebrow">New profile</p>
+        <h1>Add an account</h1>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+        <span>Back</span>
+    </a>
+</header>
+
+<div class="content-grid two-columns">
+    <section class="card">
+        <div class="card-header bg-transparent">
+            <h2 class="section-title">Profile details</h2>
+        </div>
+        <div class="card-body">
+            <form method="post" class="stacked-form">
+                <div>
+                    <label for="name" class="form-label">Local name</label>
+                    <input type="text" class="form-control" id="name" name="name" autocomplete="off" required>
+                    <div class="form-text">Example: main account, archive account.</div>
+                </div>
+
+                <div>
+                    <label for="token" class="form-label">Discord token</label>
+                    <textarea class="form-control secret-field" id="token" name="token" rows="4" spellcheck="false" autocomplete="off" required></textarea>
+                    <div class="form-text">The token is checked with Discord before the profile is added.</div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Add</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <aside class="info-panel">
+        <h2>Precautions</h2>
+        <ul class="check-list">
+            <li>Only use an account and data that you control.</li>
+            <li>The token is stored in plain text in the local SQLite database.</li>
+            <li>A Discord deletion is permanent; export important DMs before deleting.</li>
+            <li>Discord may restrict user accounts that are automated.</li>
+        </ul>
+    </aside>
+</div>
+{% endblock %}
